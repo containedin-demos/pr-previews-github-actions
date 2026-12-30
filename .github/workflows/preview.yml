@@ -1,0 +1,38 @@
+name: preview
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read                # to check out the code
+  pull-requests: write          # to post the link on the pull request
+
+env:
+  CONTAINEDIN_API_KEY: ${{ secrets.CONTAINEDIN_API_KEY }}
+  PR_NUMBER: ${{ github.event.number }}
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install containedin==0.2.0
+
+      - name: Delete this pull request's last preview
+        run: bash ci/delete-preview.sh
+
+      - name: Build, test and start it in a new sandbox
+        id: preview
+        if: github.event.action != 'closed'
+        run: python ci/preview.py
+
+      - name: Post the link
+        if: github.event.action != 'closed'
+        run: |
+          gh pr comment "$PR_NUMBER" --body "Preview: ${{ steps.preview.outputs.url }}"
+        env:
+          GH_TOKEN: ${{ github.token }}
