@@ -30,18 +30,22 @@ jobs:
         if: github.event.action != 'closed'
         run: python ci/preview.py
 
-      - name: Post the link, or update the one already posted
-        if: github.event.action != 'closed'
+      - name: Post the link, or update the comment already posted
         run: |
-          gh pr comment "$PR_NUMBER" --edit-last --create-if-none \
-            --body "Preview: ${{ steps.preview.outputs.url }}"
+          if [ "$ACTION" = closed ]; then
+            BODY="Preview removed: the pull request was closed"
+          else
+            BODY="Preview: $URL"
+          fi
+          COMMENTS="repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments"
+          ID=$(gh api "$COMMENTS" --paginate --jq '.[] | select(.user.login == "github-actions[bot]"
+                 and (.body | startswith("Preview"))) | .id' | tail -n 1)
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -f body="$BODY" > /dev/null
+          else
+            gh api "$COMMENTS" -f body="$BODY" > /dev/null
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
-
-      - name: Say the preview was removed
-        if: github.event.action == 'closed'
-        run: |
-          gh pr comment "$PR_NUMBER" --edit-last \
-            --body "Preview removed: the pull request was closed" || true
-        env:
-          GH_TOKEN: ${{ github.token }}
+          ACTION: ${{ github.event.action }}
+          URL: ${{ steps.preview.outputs.url }}
