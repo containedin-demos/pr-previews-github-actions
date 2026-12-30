@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install containedin==0.2.0
+      - run: pip install containedin==0.3.0
 
       - name: Delete this pull request's last preview
         run: bash ci/delete-preview.sh
@@ -30,9 +30,18 @@ jobs:
         if: github.event.action != 'closed'
         run: python ci/preview.py
 
-      - name: Post the link
+      - name: Post the link, or update the one already posted
         if: github.event.action != 'closed'
         run: |
-          gh pr comment "$PR_NUMBER" --body "Preview: ${{ steps.preview.outputs.url }}"
+          gh pr comment "$PR_NUMBER" --edit-last --create-if-none \
+            --body "Preview: ${{ steps.preview.outputs.url }}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Say the preview was removed
+        if: github.event.action == 'closed'
+        run: |
+          gh pr comment "$PR_NUMBER" --edit-last \
+            --body "Preview removed: the pull request was closed" || true
         env:
           GH_TOKEN: ${{ github.token }}
