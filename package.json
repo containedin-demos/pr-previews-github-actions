@@ -2,7 +2,7 @@
   "name": "pr-preview-check",
   "private": true,
   "scripts": {
-    "build": "mkdir -p dist && echo '<h1>Pull request preview</h1>' > dist/index.html",
+    "build": "mkdir -p dist && echo '<h1>Pull request preview</h1><p>This pull request stays open. Its preview sleeps when nobody is visiting and wakes when you do.</p>' > dist/index.html",
     "test": "node -e \"require('fs').readFileSync('dist/index.html','utf8').includes('preview') || process.exit(1)\"",
     "start": "cd dist && python3 -m http.server 3000"
   }
